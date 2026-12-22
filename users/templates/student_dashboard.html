@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal — Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family:'Inter',sans-serif; background:linear-gradient(135deg,#dcfce7 0%,#d1fae5 50%,#e0f2fe 100%); min-height:100vh; }
+        .portal-shell { background:#fff; border-radius:22px; box-shadow:0 25px 50px -12px rgba(16,185,129,.16); }
+        .tab-pane { display:none; }
+        .tab-pane.active { display:block; }
+        .nav-item { transition:all .18s; }
+        .nav-item.active { background:#ecfdf5; color:#065f46; font-weight:700; }
+        .cal-day { width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;font-size:12px;position:relative; }
+        .cal-today { background:#bbf7d0;color:#065f46;font-weight:700; }
+        .cal-dot::after { content:'';position:absolute;bottom:2px;width:4px;height:4px;border-radius:9999px;background:#0284c7; }
+        .class-card { border-radius:16px;transition:box-shadow .2s,transform .2s; }
+        .class-card:hover { box-shadow:0 8px 24px rgba(16,185,129,.18);transform:translateY(-2px); }
+        input,select,textarea { transition:border-color .15s; }
+        input:focus,select:focus,textarea:focus { outline:none;border-color:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,.15); }
+    </style>
+</head>
+<body class="min-h-screen p-3 md:p-6 text-slate-800 antialiased">
+<div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+<div class="max-w-[1440px] mx-auto portal-shell overflow-hidden flex flex-col lg:flex-row min-h-[90vh]">
+
+    <!-- ════════════ LEFT SIDEBAR ════════════ -->
+    <aside class="w-full lg:w-60 bg-white border-b lg:border-b-0 lg:border-r border-slate-100 flex flex-col justify-between p-5">
+        <div>
+            <!-- Brand -->
+            <div class="flex items-center space-x-3 mb-6">
+                <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-lg">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-sm leading-tight">Student Portal</h1>
+                    <span class="text-[11px] font-semibold text-emerald-600">{{ patient.student_id }}</span>
+                </div>
+            </div>
+
+            <!-- Search -->
+            <div class="relative mb-5">
+                <i class="fas fa-search absolute left-3 top-3 text-slate-400 text-xs"></i>
+                <input type="text" id="classSearch" onkeyup="filterClasses()" placeholder="Search classes..."
+                       class="w-full pl-8 pr-3 py-2 bg-slate-100 rounded-lg text-xs text-slate-700 border border-transparent focus:border-emerald-400">
+            </div>
+
+            <!-- Nav -->
+            <nav class="space-y-1 text-sm">
+                <button onclick="showTab('tab-dashboard')" id="nav-dashboard"
+                        class="nav-item active w-full flex items-center px-3 py-2.5 rounded-lg text-slate-700 font-medium text-left">
+                    <i class="fas fa-th-large w-5 text-emerald-600"></i><span class="ml-2.5">Dashboard</span>
+                </button>
+                <button onclick="showTab('tab-classes')" id="nav-classes"
+                        class="nav-item w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-left">
+                    <i class="fas fa-book-open w-5 text-slate-400"></i><span class="ml-2.5">My Classes</span>
+                </button>
+                <button onclick="showTab('tab-calendar')" id="nav-calendar"
+                        class="nav-item w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-left">
+                    <i class="fas fa-calendar-alt w-5 text-slate-400"></i><span class="ml-2.5">Calendar</span>
+                </button>
+                <button onclick="showTab('tab-medical')" id="nav-medical"
+                        class="nav-item w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-left">
+                    <i class="fas fa-file-medical w-5 text-slate-400"></i><span class="ml-2.5">Medical Proof</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Bottom -->
+        <div class="pt-5 border-t border-slate-100 mt-4 space-y-1">
+            <a href="{% url 'dashboard' %}" class="flex items-center px-3 py-2 text-sm text-emerald-600 hover:text-emerald-800 font-semibold">
+                <i class="fas fa-th-large w-5"></i><span class="ml-2.5">All Panels</span>
+            </a>
+            <a href="{% url 'logout' %}" class="flex items-center px-3 py-2 text-sm text-slate-500 hover:text-red-600 font-medium">
+                <i class="fas fa-sign-out-alt w-5"></i><span class="ml-2.5">Log out</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ════════════ MAIN WORKSPACE ════════════ -->
+    <div class="flex-1 bg-slate-50/50 flex flex-col overflow-hidden">
+
+        <!-- Top Header -->
+        <header class="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Dashboard</h2>
+                <p class="text-xs text-slate-500">University Health &amp; Academic Support Portal</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <form method="POST" action="{% url 'submit_emergency_request' %}" class="inline" onsubmit="return confirm('Send an URGENT Emergency Request directly to the University Health Center?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fas fa-ambulance"></i> Emergency Request
+                    </button>
+                </form>
+                <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <i class="fas fa-id-card mr-1.5"></i> {{ patient.student_id }}
+                </span>
+                <a href="#" onclick="showTab('tab-dashboard')" class="relative text-slate-500 hover:text-emerald-600">
+                    <i class="fas fa-bell text-lg"></i>
+                    {% if unread_count > 0 %}
+                    <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{{ unread_count }}</span>
+                    {% endif %}
+                </a>
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">
+                        {{ user.first_name|first|default:user.username|first|upper }}
+                    </div>
+                    <span class="text-sm font-semibold text-slate-700">{{ user.first_name|default:user.username }} {{ user.last_name }}</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Messages -->
+        {% if messages %}
+        <div class="px-6 pt-4 space-y-2">
+            {% for message in messages %}
+            <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-3 rounded-xl text-xs flex items-center">
+                <i class="fas fa-check-circle mr-2 text-emerald-600"></i> {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- ═══ TAB CONTENT ═══ -->
+        <div class="flex-1 overflow-y-auto p-5 md:p-6 space-y-6">
+
+            <!-- ① DASHBOARD TAB -->
+            <div id="tab-dashboard" class="tab-pane active">
+                <!-- Student Information Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-5">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-lg">
+                                {{ user.first_name|first|default:user.username|first|upper }}
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">Student Information</h3>
+                                <p class="text-xs text-slate-500">Academic &amp; Medical Leave Summary</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            Approved Absences: {{ sick_leave_days }} | Requests Sent: {{ support_requests|length }}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-xs">
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Name</p>
+                            <p class="font-bold text-slate-800 mt-0.5">{{ user.first_name|default:user.username }} {{ user.last_name }}</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Student ID</p>
+                            <p class="font-bold text-emerald-700 mt-0.5">{{ patient.student_id }}</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Intake</p>
+                            <p class="font-bold text-slate-800 mt-0.5">{{ patient.intake|default:"52" }}</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Section</p>
+                            <p class="font-bold text-slate-800 mt-0.5">{{ patient.section|default:"A" }}</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Department</p>
+                            <p class="font-bold text-slate-800 mt-0.5">{{ patient.department|default:"CSE" }}</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Absent Count (Approved)</p>
+                            <p class="font-bold text-rose-600 mt-0.5">{{ sick_leave_days }} Day{{ sick_leave_days|pluralize }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                        <p class="text-xs text-slate-400 uppercase font-bold">My Classes</p>
+                        <p class="text-3xl font-black text-emerald-600 mt-1">{{ classes|length }}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                        <p class="text-xs text-slate-400 uppercase font-bold">Attendance</p>
+                        <p class="text-3xl font-black text-sky-600 mt-1">{{ attendance_rate }}%</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                        <p class="text-xs text-slate-400 uppercase font-bold">Medical Proofs</p>
+                        <p class="text-3xl font-black text-amber-500 mt-1">{{ prescriptions|length }}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                        <p class="text-xs text-slate-400 uppercase font-bold">Requests Sent</p>
+                        <p class="text-3xl font-black text-purple-600 mt-1">{{ support_requests|length }}</p>
+                    </div>
+                </div>
+
+                <!-- Classes quick view -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900">Today's Schedule</h3>
+                        <button onclick="showTab('tab-classes')" class="text-xs text-emerald-600 font-semibold hover:underline">View all →</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {% for cls in classes|slice:":4" %}
+                        <div class="class-card border border-slate-200 bg-slate-50 p-4 relative">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-widest
+                                        {% if cls.accent_color == 'amber' %}text-amber-600
+                                        {% elif cls.accent_color == 'indigo' %}text-indigo-600
+                                        {% elif cls.accent_color == 'blue' %}text-blue-600
+                                        {% elif cls.accent_color == 'pink' %}text-pink-600
+                                        {% elif cls.accent_color == 'green' %}text-green-600
+                                        {% elif cls.accent_color == 'rose' %}text-rose-600
+                                        {% elif cls.accent_color == 'violet' %}text-violet-600
+                                        {% elif cls.accent_color == 'orange' %}text-orange-600
+                                        {% else %}text-slate-500{% endif %}">
+                                        {{ cls.status_label }}
+                                    </span>
+                                    <p class="font-bold text-slate-900 text-sm mt-0.5">{{ cls.course_name }}</p>
+                                    <p class="text-xs text-slate-500 mt-1">{{ cls.time_slot }}</p>
+                                    <p class="text-xs text-slate-500">{{ cls.instructor_name }}</p>
+                                    <p class="text-xs text-slate-400">{{ cls.venue }}</p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600">{{ cls.course_code }}</span>
+                            </div>
+                            <!-- Notify advisor line -->
+                            <div class="mt-3 pt-3 border-t border-slate-200">
+                                {% if cls.is_ongoing %}
+                                <button onclick="openSupportModal({{ cls.id }}, '{{ cls.course_code|escapejs }}', '{{ cls.course_name|escapejs }}', '{{ cls.instructor_name|escapejs }}')"
+                                        class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
+                                    <i class="fas fa-bell"></i>
+                                    I want to notify my authorized academic advisor about my health-related academic support request.
+                                </button>
+                                {% else %}
+                                <p class="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
+                                    <i class="fas fa-clock"></i> Request available only during class time ({{ cls.time_slot }})
+                                </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-sm text-slate-400 col-span-2">No classes assigned yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Medical Absence Requests Status (Pending / Approved / Rejected) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-slate-900">My Medical Absence Requests Status</h3>
+                        <span class="text-xs text-slate-500">Total: {{ support_requests|length }}</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        {% for sr in support_requests %}
+                        <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/70">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">{{ sr.course_class.course_code }} — {{ sr.course_class.course_name }}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    Date: <strong>{{ sr.absence_date }}</strong> &bull; Reason: {{ sr.sickness_details|truncatechars:60 }}
+                                </p>
+                                {% if sr.faculty %}
+                                <p class="text-[11px] text-indigo-600 mt-0.5">
+                                    <i class="fas fa-chalkboard-teacher mr-1"></i> Faculty: {{ sr.faculty.first_name }} {{ sr.faculty.last_name }}
+                                </p>
+                                {% endif %}
+                                {% if sr.appointment %}
+                                <p class="text-[11px] text-cyan-700 mt-0.5">
+                                    <i class="fas fa-user-md mr-1"></i> Doctor: Dr. {{ sr.appointment.doctor.user.first_name }} {{ sr.appointment.doctor.user.last_name }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div class="flex flex-col items-end gap-1.5">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold
+                                    {% if sr.faculty_status == 'approved' %}bg-emerald-100 text-emerald-700
+                                    {% elif sr.faculty_status == 'rejected' %}bg-rose-100 text-rose-700
+                                    {% else %}bg-amber-100 text-amber-700{% endif %}">
+                                    Faculty:
+                                    {% if sr.faculty_status == 'approved' %}✓ Accepted
+                                    {% elif sr.faculty_status == 'rejected' %}✕ Rejected
+                                    {% else %}⏳ Pending{% endif %}
+                                </span>
+                                {% if sr.appointment %}
+                                <span class="px-3 py-0.5 rounded-full text-[11px] font-bold
+                                    {% if sr.appointment.status == 'completed' %}bg-emerald-100 text-emerald-700
+                                    {% elif sr.appointment.status == 'accepted' %}bg-sky-100 text-sky-700
+                                    {% elif sr.appointment.status == 'cancelled' %}bg-rose-100 text-rose-700
+                                    {% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">
+                                    Health Center:
+                                    {% if sr.appointment.status == 'completed' %}✓ Rx Issued
+                                    {% elif sr.appointment.status == 'accepted' %}✓ Accepted
+                                    {% elif sr.appointment.status == 'cancelled' %}✕ Rejected
+                                    {% else %}⏳ Pending{% endif %}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-sm text-slate-400 text-center py-4">No medical absence requests submitted yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-900 mb-3">Notifications</h3>
+                    <div class="space-y-2">
+                        {% for n in notifications %}
+                        <div class="flex items-start gap-3 p-3 rounded-xl {% if not n.is_read %}bg-emerald-50 border border-emerald-100{% else %}bg-slate-50{% endif %}">
+                            <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs text-slate-700 leading-relaxed">{{ n.message }}</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">{{ n.created_at|date:"d M Y, H:i" }}</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-sm text-slate-400 text-center py-4">No notifications yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ② MY CLASSES TAB -->
+            <div id="tab-classes" class="tab-pane">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="font-bold text-slate-900 text-lg">My Class Routine</h3>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">{{ classes|length }} courses enrolled</span>
+                    </div>
+                    <div id="classGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                        {% for cls in classes %}
+                        <div class="class-card class-item border-2 border-slate-100 bg-white p-5 shadow-sm"
+                             data-name="{{ cls.course_name|lower }} {{ cls.course_code|lower }} {{ cls.instructor_name|lower }}">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold
+                                    {% if cls.accent_color == 'amber' %}bg-amber-100 text-amber-700
+                                    {% elif cls.accent_color == 'indigo' %}bg-indigo-100 text-indigo-700
+                                    {% elif cls.accent_color == 'blue' %}bg-blue-100 text-blue-700
+                                    {% elif cls.accent_color == 'pink' %}bg-pink-100 text-pink-700
+                                    {% elif cls.accent_color == 'green' %}bg-green-100 text-green-700
+                                    {% elif cls.accent_color == 'rose' %}bg-rose-100 text-rose-700
+                                    {% elif cls.accent_color == 'violet' %}bg-violet-100 text-violet-700
+                                    {% elif cls.accent_color == 'orange' %}bg-orange-100 text-orange-700
+                                    {% else %}bg-slate-100 text-slate-600{% endif %}">
+                                    {{ cls.course_code }}
+                                </span>
+                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{{ cls.status_label }}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 text-sm mb-1">{{ cls.course_name }}</h4>
+                            <p class="text-xs text-slate-500 mb-0.5"><i class="fas fa-clock mr-1 text-slate-300"></i>{{ cls.time_slot }}</p>
+                            <p class="text-xs text-slate-500 mb-0.5"><i class="fas fa-chalkboard-teacher mr-1 text-slate-300"></i>{{ cls.instructor_name }}</p>
+                            <p class="text-xs text-slate-400 mb-0.5"><i class="fas fa-map-marker-alt mr-1 text-slate-300"></i>{{ cls.venue }}</p>
+                            <p class="text-xs text-slate-400"><i class="fas fa-sync-alt mr-1 text-slate-300"></i>{{ cls.schedule_note }}</p>
+                            <!-- Support request trigger -->
+                            {% if cls.is_ongoing %}
+                            <button onclick="openSupportModal({{ cls.id }}, '{{ cls.course_code|escapejs }}', '{{ cls.course_name|escapejs }}', '{{ cls.instructor_name|escapejs }}')"
+                                    class="mt-4 w-full py-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                                <i class="fas fa-bell"></i> Notify Academic Advisor
+                            </button>
+                            {% else %}
+                            <div class="mt-4 w-full py-2 px-3 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-semibold text-center">
+                                <i class="fas fa-clock mr-1"></i> Available during {{ cls.time_slot }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <div class="col-span-3 text-center py-10 text-slate-400">
+                            <i class="fas fa-book-open text-4xl mb-3 opacity-30"></i>
+                            <p>No classes enrolled yet.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ③ CALENDAR TAB -->
+            <div id="tab-calendar" class="tab-pane">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="font-bold text-slate-900 text-lg">Academic Calendar</h3>
+                        <div class="flex items-center gap-2">
+                            <button onclick="prevMonth()" class="w-8 h-8 rounded-full border border-slate-200 hover:bg-slate-100 text-sm font-bold flex items-center justify-center">‹</button>
+                            <span id="calMonthLabel" class="text-sm font-bold text-slate-700 min-w-[120px] text-center"></span>
+                            <button onclick="nextMonth()" class="w-8 h-8 rounded-full border border-slate-200 hover:bg-slate-100 text-sm font-bold flex items-center justify-center">›</button>
+                        </div>
+                    </div>
+                    <!-- Day headers -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-400 mb-2">
+                        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                    </div>
+                    <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
+
+                    <!-- Legend -->
+                    <div class="flex gap-5 mt-5 text-xs text-slate-500">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-200 inline-block"></span> Today</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-400 inline-block"></span> Appointment / Absence</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-200 inline-block"></span> Holiday (Fri/Sat)</span>
+                    </div>
+
+                    <!-- Selected Date Class Schedule -->
+                    <div class="mt-6 border-t border-slate-100 pt-5">
+                        <h4 class="font-semibold text-slate-700 text-sm mb-3">
+                            Schedule for <span id="selectedDateLabel" class="text-emerald-700 font-bold">Today</span>
+                        </h4>
+                        <div id="dateScheduleBox" class="space-y-2 text-xs"></div>
+                    </div>
+
+                    <!-- Upcoming appointments list -->
+                    <div class="mt-6 border-t border-slate-100 pt-5">
+                        <h4 class="font-semibold text-slate-700 text-sm mb-3">Appointments &amp; Absences</h4>
+                        <div class="space-y-2">
+                            {% for appt in appointments %}
+                            <div class="flex items-center gap-3 p-3 rounded-xl bg-sky-50 border border-sky-100">
+                                <div class="w-8 h-8 rounded-full bg-sky-200 text-sky-700 flex items-center justify-center text-xs font-bold">
+                                    {{ appt.date|date:"d" }}
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-800">Dr. {{ appt.doctor.user.first_name }} {{ appt.doctor.user.last_name }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ appt.date }} at {{ appt.time }} · <span class="capitalize">{{ appt.status }}</span></p>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <p class="text-sm text-slate-400 text-center py-3">No appointments yet.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ④ MEDICAL PROOF TAB -->
+            <div id="tab-medical" class="tab-pane">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-900 text-lg mb-1">Medical Proof &amp; Prescriptions</h3>
+                    <p class="text-xs text-slate-500 mb-5">Official prescriptions issued by University Health Center with your Student ID as proof.</p>
+
+                    {% if prescriptions %}
+                    <div class="space-y-4">
+                        {% for rx in prescriptions %}
+                        <div class="border border-emerald-200 rounded-2xl p-5 bg-emerald-50/50">
+                            <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+                                <div>
+                                    <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">{{ rx.verification_code }}</span>
+                                    <h4 class="font-bold text-slate-900 mt-1.5 text-sm">{{ rx.diagnosis }}</h4>
+                                </div>
+                                <a href="{% url 'prescription_proof' rx.id %}"
+                                   class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5" target="_blank">
+                                    <i class="fas fa-external-link-alt"></i> Open Certificate
+                                </a>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                                <div class="bg-white rounded-xl p-3 border border-slate-100">
+                                    <p class="text-slate-400 font-semibold uppercase text-[10px] mb-0.5">Student ID</p>
+                                    <p class="font-bold text-slate-800">{{ rx.student_id_snapshot }}</p>
+                                </div>
+                                <div class="bg-white rounded-xl p-3 border border-slate-100">
+                                    <p class="text-slate-400 font-semibold uppercase text-[10px] mb-0.5">Doctor</p>
+                                    <p class="font-bold text-slate-800">Dr. {{ rx.appointment.doctor.user.first_name }} {{ rx.appointment.doctor.user.last_name }}</p>
+                                </div>
+                                <div class="bg-white rounded-xl p-3 border border-slate-100">
+                                    <p class="text-slate-400 font-semibold uppercase text-[10px] mb-0.5">Issued Date</p>
+                                    <p class="font-bold text-slate-800">{{ rx.created_at|date:"d M Y" }}</p>
+                                </div>
+                                <div class="bg-white rounded-xl p-3 border border-slate-100">
+                                    <p class="text-slate-400 font-semibold uppercase text-[10px] mb-0.5">Medicine</p>
+                                    <p class="font-semibold text-slate-700 truncate">{{ rx.medicine_list|truncatechars:40 }}</p>
+                                </div>
+                            </div>
+                            {% if rx.doctor_notes %}
+                            <p class="mt-3 text-xs text-slate-600 italic bg-white px-3 py-2 rounded-xl border border-slate-100">
+                                <i class="fas fa-notes-medical mr-1 text-slate-400"></i> {{ rx.doctor_notes }}
+                            </p>
+                            {% endif %}
+
+                            <!-- Academic support status for this prescription -->
+                            {% for sr in support_requests %}
+                            {% if sr.appointment_id == rx.appointment_id %}
+                            <div class="mt-3 flex items-center gap-2 text-xs">
+                                <i class="fas fa-university text-indigo-500"></i>
+                                <span class="text-slate-600">Faculty Status for <strong>{{ sr.course_class.course_code }}</strong>:</span>
+                                <span class="px-2 py-0.5 rounded-full font-bold
+                                    {% if sr.faculty_status == 'approved' %}bg-emerald-100 text-emerald-700
+                                    {% elif sr.faculty_status == 'rejected' %}bg-rose-100 text-rose-700
+                                    {% else %}bg-amber-100 text-amber-700{% endif %}">
+                                    {{ sr.get_faculty_status_display }}
+                                </span>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-16 text-slate-400">
+                        <i class="fas fa-file-medical text-5xl mb-4 opacity-20"></i>
+                        <p class="text-sm">No prescriptions issued yet.</p>
+                        <p class="text-xs mt-1">Prescriptions appear here after the Health Center approves your appointment.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ⑤ REQUEST TEACHER TAB -->
+            <div id="tab-request" class="tab-pane">
+                <!-- Send new request -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-5">
+                    <h3 class="font-bold text-slate-900 text-lg mb-1">Send Request to Teacher</h3>
+                    <p class="text-xs text-slate-500 mb-5">Select a teacher and fill in your details to send a request.</p>
+
+                    <form method="POST" action="{% url 'submit_teacher_request' %}" class="space-y-4">
+                        {% csrf_token %}
+
+                        <!-- Teacher select -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Teacher <span class="text-rose-500">*</span></label>
+                            <select name="teacher_id" required
+                                    class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+                                <option value="">— Choose a teacher —</option>
+                                {% for teacher in teachers %}
+                                <option value="{{ teacher.id }}">{{ teacher.first_name }} {{ teacher.last_name }}{% if teacher.first_name == '' %} ({{ teacher.username }}){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- ID, Intake, Section, Dept -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Student ID</label>
+                                <input type="text" name="student_id" value="{{ patient.student_id }}" readonly
+                                       class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 text-slate-500 cursor-not-allowed">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Intake</label>
+                                <input type="text" name="intake" placeholder="e.g. 52"
+                                       class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Section</label>
+                                <input type="text" name="section" placeholder="e.g. A"
+                                       class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Department</label>
+                                <input type="text" name="department" placeholder="e.g. CSE"
+                                       class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Message -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Message / Reason</label>
+                            <textarea name="message" rows="3" placeholder="Describe what you need help with..."
+                                      class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm resize-none"></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
+                            <i class="fas fa-paper-plane"></i> Send Request
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Previous requests -->
+                {% if teacher_requests %}
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h4 class="font-bold text-slate-900 mb-4">Previous Requests</h4>
+                    <div class="space-y-3">
+                        {% for tr in teacher_requests %}
+                        <div class="border border-slate-200 rounded-xl p-4 hover:bg-slate-50 transition">
+                            <div class="flex items-center justify-between gap-3 flex-wrap">
+                                <div>
+                                    <p class="text-sm font-bold text-slate-900">To: {{ tr.teacher.first_name }} {{ tr.teacher.last_name }}</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">ID: {{ tr.student_id }} · Intake: {{ tr.intake }} · Section: {{ tr.section }} · Dept: {{ tr.department }}</p>
+                                    {% if tr.message %}<p class="text-xs text-slate-600 mt-1 italic">"{{ tr.message|truncatechars:100 }}"</p>{% endif %}
+                                </div>
+                                <div class="text-right">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold
+                                        {% if tr.status == 'responded' %}bg-emerald-100 text-emerald-700
+                                        {% elif tr.status == 'seen' %}bg-sky-100 text-sky-700
+                                        {% else %}bg-amber-100 text-amber-700{% endif %}">
+                                        {{ tr.get_status_display }}
+                                    </span>
+                                    <p class="text-[10px] text-slate-400 mt-1">{{ tr.created_at|date:"d M Y, H:i" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+        </div><!-- /tab content -->
+    </div><!-- /main workspace -->
+</div><!-- /portal-shell -->
+
+<!-- ════════════ SUPPORT REQUEST MODAL ════════════ -->
+<div id="supportModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">Health-Related Academic Support</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Class: <span id="modal-class-name" class="font-semibold text-indigo-700"></span></p>
+            </div>
+            <button onclick="closeSupportModal()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+        </div>
+        <form method="POST" action="{% url 'submit_support_request' %}" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="course_class_id" id="modal-class-id">
+
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-800">
+                <i class="fas fa-info-circle mr-1"></i>
+                <em id="modal-statement">I want to notify my authorized academic advisor about my health-related academic support request.</em>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+                <div>
+                    <span class="text-slate-400 block text-[10px] font-semibold uppercase">Student ID</span>
+                    <strong class="text-emerald-700">{{ patient.student_id }}</strong>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] font-semibold uppercase">Intake</span>
+                    <strong class="text-slate-800">{{ patient.intake|default:"52" }}</strong>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px] font-semibold uppercase">Section</span>
+                    <strong class="text-slate-800">{{ patient.section|default:"A" }}</strong>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Course Faculty</label>
+                <div class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 font-semibold text-indigo-700 flex items-center gap-2">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    <span id="modal-faculty-name">Course Instructor</span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Absence Date <span class="text-rose-500">*</span></label>
+                <input type="date" name="absence_date" value="{{ today_str }}" required
+                       class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Describe Health Condition <span class="text-rose-500">*</span></label>
+                <textarea name="sickness_details" rows="3" required placeholder="Describe your symptoms / health issue..."
+                          class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm resize-none"></textarea>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                <p class="text-xs font-semibold text-slate-700 mb-3">Book a Doctor Appointment (optional)</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Doctor</label>
+                        <select name="doctor_id" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white">
+                            <option value="">— Select Doctor —</option>
+                            {% for doc in doctors %}
+                            <option value="{{ doc.id }}">Dr. {{ doc.user.first_name }} {{ doc.user.last_name }} ({{ doc.specialization }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Appointment Date</label>
+                        <input type="date" name="appt_date" value="{{ today_str }}"
+                               class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Time</label>
+                        <input type="time" name="appt_time"
+                               class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+                    </div>
+                    <div class="flex items-center pt-4">
+                        <input type="checkbox" name="is_emergency" id="emergencyCheck" class="mr-2">
+                        <label for="emergencyCheck" class="text-xs text-rose-600 font-semibold">Emergency 🚨</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeSupportModal()"
+                        class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit"
+                        class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                    <i class="fas fa-paper-plane mr-1"></i> Send to Faculty Advisor
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// ── Tab navigation ────────────────────────────────────
+const TABS = ['tab-dashboard','tab-classes','tab-calendar','tab-medical'];
+const NAVS = ['nav-dashboard','nav-classes','nav-calendar','nav-medical'];
+
+function showTab(id) {
+    TABS.forEach(t => document.getElementById(t).classList.remove('active'));
+    NAVS.forEach(n => {
+        const el = document.getElementById(n);
+        el.classList.remove('active');
+        el.classList.add('text-slate-600');
+    });
+    document.getElementById(id).classList.add('active');
+    const navId = 'nav-' + id.replace('tab-','');
+    const nav = document.getElementById(navId);
+    nav.classList.add('active');
+    nav.classList.remove('text-slate-600');
+    if (id === 'tab-calendar') renderCalendar();
+}
+
+// ── Class search filter ───────────────────────────────
+function filterClasses() {
+    const q = document.getElementById('classSearch').value.toLowerCase();
+    document.querySelectorAll('.class-item').forEach(card => {
+        card.style.display = card.dataset.name.includes(q) ? '' : 'none';
+    });
+}
+
+// ── Support request modal ─────────────────────────────
+function openSupportModal(classId, code, name, instructor) {
+    document.getElementById('modal-class-id').value = classId;
+    document.getElementById('modal-class-name').textContent = code + ' — ' + name;
+    document.getElementById('modal-faculty-name').textContent = instructor || 'Course Instructor';
+    const m = document.getElementById('supportModal');
+    m.classList.remove('hidden'); m.classList.add('flex');
+}
+function closeSupportModal() {
+    const m = document.getElementById('supportModal');
+    m.classList.add('hidden'); m.classList.remove('flex');
+}
+
+// ── Calendar ──────────────────────────────────────────
+let calYear, calMonth;
+const highlightDates = new Set({{ highlight_dates|safe }});
+const today = new Date();
+
+function initCalendar() {
+    calYear  = today.getFullYear();
+    calMonth = today.getMonth();
+    renderCalendar();
+}
+function prevMonth() { calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+function nextMonth() { calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
+
+const enrolledClasses = [
+    {% for cls in classes %}
+    { code: "{{ cls.course_code|escapejs }}", name: "{{ cls.course_name|escapejs }}", time: "{{ cls.time_slot|escapejs }}", instructor: "{{ cls.instructor_name|escapejs }}", venue: "{{ cls.venue|escapejs }}" },
+    {% endfor %}
+];
+
+function selectCalDate(dateStr, dayOfWeek) {
+    document.getElementById('selectedDateLabel').textContent = dateStr;
+    const box = document.getElementById('dateScheduleBox');
+    if (dayOfWeek === 5 || dayOfWeek === 6) {
+        box.innerHTML = `<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2"><i class="fas fa-umbrella-beach"></i> Holiday (Weekend) — No classes scheduled on this day.</div>`;
+        return;
+    }
+    if (!enrolledClasses.length) {
+        box.innerHTML = `<p class="text-slate-400">No classes enrolled.</p>`;
+        return;
+    }
+    box.innerHTML = enrolledClasses.map(c => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div>
+                <p class="font-bold text-slate-900">${c.code} — ${c.name}</p>
+                <p class="text-slate-500">${c.time} &bull; ${c.instructor} &bull; ${c.venue}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">Scheduled</span>
+        </div>
+    `).join('');
+}
+
+function renderCalendar() {
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('calMonthLabel').textContent = months[calMonth] + ' ' + calYear;
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+
+    for(let i=0;i<firstDay;i++){
+        const blank=document.createElement('div');blank.className='cal-day';grid.appendChild(blank);
+    }
+    for(let d=1;d<=daysInMonth;d++){
+        const dateObj = new Date(calYear, calMonth, d);
+        const dow = dateObj.getDay();
+        const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = d===today.getDate() && calMonth===today.getMonth() && calYear===today.getFullYear();
+        const hasEvent = highlightDates.has(dateStr);
+        const isHoliday = (dow === 5 || dow === 6);
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cal-day cursor-pointer hover:ring-2 hover:ring-emerald-400 ' + (isToday?'cal-today':(isHoliday?'bg-rose-50 text-rose-600':'')) + (hasEvent?' cal-dot':'');
+        if(!isToday && !isHoliday && hasEvent) cell.style.background='#e0f2fe';
+        cell.textContent = d;
+        cell.onclick = () => selectCalDate(dateStr, dow);
+        grid.appendChild(cell);
+    }
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    selectCalDate(todayStr, today.getDay());
+}
+initCalendar();
+
+// ── Real-time Notification Popups ──
+let lastStuCheck = new Date().toISOString();
+function showStuToast(msg) {
+    const c = document.getElementById('toast-container');
+    if (!c) return;
+    const t = document.createElement('div');
+    t.className = 'bg-white border-l-4 border-emerald-600 rounded-xl p-4 shadow-xl cursor-pointer hover:bg-emerald-50 transition text-xs';
+    t.onclick = () => window.location.reload();
+    t.innerHTML = `<strong class="block text-emerald-700 mb-0.5">🔔 Update (Click to refresh)</strong><span>${msg}</span>`;
+    c.prepend(t);
+    setTimeout(() => t.remove(), 10000);
+}
+setInterval(() => {
+    fetch(`/api/notifications/?since=${encodeURIComponent(lastStuCheck)}`)
+        .then(r => r.json())
+        .then(d => {
+            if (d.notifications && d.notifications.length) {
+                d.notifications.forEach(n => showStuToast(n.message));
+            }
+            if (d.server_time) lastStuCheck = d.server_time;
+        }).catch(() => {});
+}, 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Appointments</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .logo-font {
+            font-family: 'Pacifico', cursive;
+        }
+        /* Gradient Background for Sidebar */
+        .bg-ombre {
+            background: linear-gradient(-45deg, #0f172a, #1e3a8a, #0369a1, #0891b2);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        /* Animations */
+        .fade-in-up {
+            animation: fadeInUp 0.5s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Floating label effect */
+        .floating-input {
+            transition: border-color 0.2s;
+            background: #f8fafc;
+        }
+        .floating-input:focus {
+            background: #ffffff;
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .floating-input:focus ~ .floating-label,
+        .floating-input:not(:placeholder-shown) ~ .floating-label {
+            top: -10px;
+            left: 10px;
+            font-size: 0.75rem;
+            color: #3b82f6;
+            background-color: white;
+            padding: 0 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .floating-label {
+            transition: all 0.2s ease-out;
+        }
+
+        /* Checkbox styling */
+        .modern-checkbox {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 0.375rem;
+            display: grid;
+            place-content: center;
+            transition: all 0.2s ease;
+        }
+        .modern-checkbox::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em white;
+            background-color: white;
+            transform-origin: bottom left;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+        .modern-checkbox:checked {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+        }
+        .modern-checkbox:checked::before {
+            transform: scale(1);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="antialiased flex text-gray-800 min-h-screen">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-ombre text-white flex flex-col fixed h-full z-20 shadow-2xl">
+        <div class="p-6 text-center border-b border-white/10 relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+            <i class="fas fa-hospital-user text-4xl mb-3 drop-shadow-lg"></i>
+            <h3 class="text-xl font-bold logo-font">Student Health</h3>
+            <p class="text-xs text-white/70 uppercase tracking-widest mt-1">{% if user.role == 'admin' %}Student{% else %}{{ user.role|title }}{% endif %} Panel</p>
+        </div>
+        
+        <nav class="flex-1 py-6 px-3 space-y-2 overflow-y-auto">
+            <a href="{% url 'dashboard' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all group">
+                <i class="fas fa-chart-pie w-6 group-hover:scale-110 transition-transform text-cyan-300"></i><span class="ml-2">Dashboard</span>
+            </a>
+            <a href="{% url 'doctors_list' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all group">
+                <i class="fas fa-user-md w-6 group-hover:scale-110 transition-transform text-cyan-300"></i><span class="ml-2">Doctors Info</span>
+            </a>
+            <a href="{% url 'my_schedule' %}" class="flex items-center px-4 py-3 bg-white/10 text-white rounded-xl font-medium transition-all group relative overflow-hidden shadow-inner">
+                <div class="absolute inset-0 w-full h-full bg-gradient-to-r from-blue-500/20 to-indigo-500/20 transform scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-300"></div>
+                <i class="fas fa-calendar-alt w-6 relative z-10 text-white"></i><span class="relative z-10 ml-2">Doctors Schedule</span>
+            </a>
+            <a href="{% url 'available_doctors' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all group">
+                <i class="fas fa-check-circle w-6 group-hover:scale-110 transition-transform text-emerald-300"></i><span class="ml-2">Available Doctors</span>
+            </a>
+            
+            <div class="my-4 border-t border-white/10"></div>
+            
+            <a href="{% url 'requested_appointments' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all group">
+                <i class="fas fa-clipboard-list w-6 group-hover:scale-110 transition-transform text-purple-300"></i><span class="ml-2">Requested Appointments</span>
+            </a>
+            <a href="{% url 'book_appointment' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all group">
+                <i class="fas fa-pills w-6 group-hover:scale-110 transition-transform text-pink-300"></i><span class="ml-2">Doctors Prescription</span>
+            </a>
+        </nav>
+        
+        <div class="p-4 border-t border-white/10">
+            <a href="{% url 'logout' %}" class="flex items-center justify-center px-4 py-3 bg-red-500/20 text-red-100 hover:bg-red-500 hover:text-white hover:shadow-lg hover:shadow-red-500/30 rounded-xl font-medium transition-all">
+                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 ml-64 bg-[#f8fafc] min-h-screen relative">
+        <!-- Top Navbar -->
+        <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-10 border-b border-gray-100 px-8 py-4 flex justify-between items-center transition-all">
+            <h2 class="text-xl font-bold bg-gradient-to-r from-blue-600 to-cyan-500 bg-clip-text text-transparent">Control Panel ✨</h2>
+            <div class="flex items-center space-x-4">
+                <div class="flex flex-col text-right">
+                    <span class="text-xs text-gray-400 font-medium uppercase tracking-wider">Welcome Back</span>
+                    <span class="text-sm font-bold text-gray-700">{{ user.first_name|default:user.username }} 👋</span>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 flex items-center justify-center text-white font-bold shadow-md transform hover:scale-105 transition-transform cursor-pointer">
+                    {{ user.first_name|first|default:user.username|first|upper }}
+                </div>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-5xl mx-auto">
+            <div class="fade-in-up flex justify-between items-center mb-8">
+                <div>
+                    <h3 class="text-3xl font-bold text-gray-800 tracking-tight">📅 Medical Appointments</h3>
+                    <p class="text-gray-500 mt-1">View patient visit schedules and details.</p>
+                </div>
+            </div>
+
+            <!-- List of Appointments -->
+            <div class="space-y-6">
+                {% for appt in schedules %}
+                <div class="glass-card rounded-2xl p-6 fade-in-up" style="animation-delay: {{ forloop.counter0|add:1 }}00ms;">
+                    <div class="flex items-center mb-5 pb-4 border-b border-gray-100">
+                        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl font-bold mr-4 shadow-sm">
+                            👤
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="text-lg font-bold text-gray-800">Patient: {{ appt.patient.user.first_name }} {{ appt.patient.user.last_name }}</h4>
+                            <p class="text-sm text-gray-500 font-medium">Scheduled for: <span class="text-blue-600">{{ appt.date }} at {{ appt.time }}</span></p>
+                        </div>
+                        <div>
+                            {% if appt.status == 'completed' %}
+                                <span class="px-4 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-700 ring-1 ring-green-200 uppercase tracking-wider">✨ Completed</span>
+                            {% elif appt.status == 'cancelled' %}
+                                <span class="px-4 py-1.5 rounded-full text-xs font-bold bg-red-100 text-red-700 ring-1 ring-red-200 uppercase tracking-wider">❌ Cancelled</span>
+                            {% else %}
+                                <span class="px-4 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 ring-1 ring-amber-200 uppercase tracking-wider">⏳ {{ appt.status }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                        <!-- Location Input -->
+                        <div class="relative">
+                            <input type="text" value="Main Clinic" class="floating-input w-full px-4 py-3.5 border border-gray-200 rounded-xl text-gray-700 font-medium peer" placeholder=" " readonly>
+                            <label class="floating-label absolute text-gray-400 left-4 top-3.5 pointer-events-none flex items-center bg-transparent">
+                                🏥 Location
+                            </label>
+                        </div>
+                        
+                        <!-- Contact Input -->
+                        <div class="relative">
+                            <input type="text" value="{{ appt.patient.phone|default:'N/A' }}" class="floating-input w-full px-4 py-3.5 border border-gray-200 rounded-xl text-gray-700 font-medium peer" placeholder=" " readonly>
+                            <label class="floating-label absolute text-gray-400 left-4 top-3.5 pointer-events-none flex items-center bg-transparent">
+                                📞 Contact
+                            </label>
+                        </div>
+
+                        <!-- Reason Input -->
+                        <div class="relative md:col-span-2">
+                            <input type="text" value="Medical Consultation" class="floating-input w-full px-4 py-3.5 border border-gray-200 rounded-xl text-gray-700 font-medium peer" placeholder=" " readonly>
+                            <label class="floating-label absolute text-gray-400 left-4 top-3.5 pointer-events-none flex items-center bg-transparent">
+                                💡 Reason
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex items-center space-x-6 p-4 bg-gray-50 rounded-xl border border-gray-100">
+                        <span class="text-sm font-bold text-gray-600 uppercase tracking-wider mr-2">Quick Status:</span>
+                        <label class="flex items-center cursor-not-allowed group">
+                            <input type="checkbox" class="modern-checkbox mr-3" {% if appt.status == 'completed' %}checked{% endif %} disabled>
+                            <span class="text-sm font-medium {% if appt.status == 'completed' %}text-gray-800{% else %}text-gray-400{% endif %}">Completed</span>
+                        </label>
+                        <label class="flex items-center cursor-not-allowed group">
+                            <input type="checkbox" class="modern-checkbox mr-3" {% if appt.status == 'cancelled' %}checked{% endif %} disabled>
+                            <span class="text-sm font-medium {% if appt.status == 'cancelled' %}text-gray-800{% else %}text-gray-400{% endif %}">Canceled</span>
+                        </label>
+                    </div>
+
+                    <div class="mt-4 relative">
+                        <textarea class="floating-input w-full px-4 py-4 border border-gray-200 rounded-xl text-gray-700 font-medium peer resize-none h-24" placeholder=" " readonly></textarea>
+                        <label class="floating-label absolute text-gray-400 left-4 top-4 pointer-events-none flex items-center bg-transparent">
+                            📝 Consultation Notes
+                        </label>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass-card rounded-2xl p-12 text-center fade-in-up delay-1">
+                    <div class="text-6xl mb-4 opacity-50">📭</div>
+                    <h4 class="text-xl font-bold text-gray-700 mb-2">No appointments scheduled</h4>
+                    <p class="text-gray-500">Your schedule is completely clear currently.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Footer -->
+            <div class="fade-in-up delay-3 pt-12 pb-6 text-center border-t border-gray-200 mt-12">
+                <p class="text-sm text-gray-400 font-medium">
+                    &copy; 2026 Student Health Management System. All rights reserved. 💖
+                </p>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

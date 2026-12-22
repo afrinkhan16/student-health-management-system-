@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Panel - Academic Support &amp; Absence Verification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+        .toast-notification { background: white; border-left: 4px solid #4f46e5; border-radius: 12px; padding: 14px 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.12); display: flex; gap: 10px; }
+    </style>
+</head>
+<body class="antialiased text-slate-800 min-h-screen">
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Top Navigation -->
+    <nav class="bg-gradient-to-r from-indigo-700 to-blue-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold">Faculty / Academic Advisor Panel</h1>
+                    <p class="text-xs text-indigo-100">Verify Student Health Support Requests &amp; Record Excused Absences</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3 text-sm">
+                <a href="{% url 'dashboard' %}" class="px-4 py-2 rounded-lg bg-white/20 hover:bg-white/30 text-white font-semibold text-xs">
+                    <i class="fas fa-th-large mr-1"></i> All Panels
+                </a>
+                <span class="px-3 py-1 rounded-full bg-white/15 font-medium">
+                    {{ user.get_full_name|default:user.username }} (Faculty)
+                </span>
+                <a href="{% url 'logout' %}" class="px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-semibold text-xs">
+                    <i class="fas fa-sign-out-alt mr-1"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto p-6 space-y-6">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-xl text-sm shadow-sm flex items-center">
+                <i class="fas fa-check-circle mr-2.5 text-emerald-600"></i> {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div class="flex flex-wrap gap-3">
+            <a href="{% url 'dashboard' %}" class="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                <i class="fas fa-th-large mr-1.5"></i> Panel Selection
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Pending Faculty Review</p>
+                <p class="text-3xl font-bold text-amber-500 mt-1">{{ pending_support|length }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Excused Absences Logged</p>
+                <p class="text-3xl font-bold text-emerald-600 mt-1">{{ approved_absences|length }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Unread Alerts</p>
+                <p class="text-3xl font-bold text-indigo-600 mt-1" id="unread-count">{{ unread_count }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Health Center Accepted</p>
+                <p class="text-3xl font-bold text-sky-600 mt-1">{{ accepted_appointments|length }}</p>
+            </div>
+        </div>
+
+        <!-- 1. Pending Student Health-Related Academic Support Requests -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-50/40">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Health-Related Academic Support Requests (Pending Review)</h2>
+                    <p class="text-xs text-slate-500">Verify student's doctor appointment &amp; sickness authenticity before approving excused absence.</p>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6 bg-slate-50/40">
+                {% for req in pending_support %}
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 max-w-2xl">
+                    <!-- Header -->
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Medical Absence Request</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5"><i class="far fa-clock mr-1"></i>Requested: {{ req.created_at|date:"d M Y, h:i A" }}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                            Pending Review
+                        </span>
+                    </div>
+
+                    <!-- Student Info -->
+                    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-base">
+                            <i class="far fa-user"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-sm">
+                                Student ID: {{ req.patient.student_id|default:"N/A" }}
+                                <span class="font-normal text-slate-500 ml-1">({{ req.patient.user.first_name|default:req.patient.user.username }} {{ req.patient.user.last_name }})</span>
+                            </p>
+                            <p class="text-xs text-slate-500">
+                                {{ req.patient.department|default:"CSE" }} &bull;
+                                Intake {{ req.patient.intake|default:"52" }} &bull;
+                                Section {{ req.patient.section|default:"A" }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Information | Details Table -->
+                    <div class="mt-4">
+                        <div class="grid grid-cols-2 text-xs font-bold text-slate-700 pb-2 border-b border-slate-100">
+                            <span>Information</span>
+                            <span>Details</span>
+                        </div>
+                        <div class="divide-y divide-slate-100 text-sm">
+                            <div class="grid grid-cols-2 py-2.5">
+                                <span class="text-slate-500">Course</span>
+                                <span class="font-medium text-slate-900">{{ req.course_class.course_name }} ({{ req.course_class.course_code }})</span>
+                            </div>
+                            <div class="grid grid-cols-2 py-2.5">
+                                <span class="text-slate-500">Recommended Leave Date</span>
+                                <span class="font-medium text-slate-900">{{ req.absence_date|date:"d F Y" }}</span>
+                            </div>
+                            <div class="grid grid-cols-2 py-2.5">
+                                <span class="text-slate-500">Class Time</span>
+                                <span class="font-medium text-slate-900">{{ req.course_class.time_slot }}</span>
+                            </div>
+                            <div class="grid grid-cols-2 py-2.5">
+                                <span class="text-slate-500">Medical Visit</span>
+                                <span class="font-medium {% if req.appointment and req.appointment.prescription or req.appointment.status == 'accepted' %}text-emerald-700{% else %}text-amber-700{% endif %}">
+                                    {% if req.appointment and req.appointment.prescription %}
+                                        Verified Medical Visit ({{ req.appointment.prescription.verification_code }})
+                                    {% elif req.appointment and req.appointment.status == 'accepted' %}
+                                        Verified by Health Center
+                                    {% elif req.appointment %}
+                                        Pending Health Center Verification
+                                    {% else %}
+                                        No Health Center Visit
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Approve / Reject Pill Buttons -->
+                    <form method="POST" action="{% url 'review_support_request' req.id %}" class="mt-5 flex items-center gap-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="faculty_valid_reason"
+                               value="{% if req.appointment %}Verified medical visit with Dr. {{ req.appointment.doctor.user.first_name }} on {{ req.appointment.date }}{% else %}Approved medical absence{% endif %}">
+                        <button type="submit" name="decision" value="approved"
+                                class="flex-1 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-sm">
+                            Approve
+                        </button>
+                        <button type="submit" name="decision" value="rejected"
+                                class="flex-1 py-2.5 rounded-full bg-white hover:bg-rose-50 text-rose-600 border border-rose-300 text-sm font-bold transition">
+                            Reject
+                        </button>
+                    </form>
+                </div>
+                {% empty %}
+                <p class="p-8 text-center text-slate-400 text-sm bg-white rounded-xl border border-slate-200">No pending academic support requests right now.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- 2. Recorded Excused Absences Log + Notifications -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">Approved Excused Absence Log</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 uppercase">
+                                <th class="py-2.5 px-3">Student ID</th>
+                                <th class="py-2.5 px-3">Student</th>
+                                <th class="py-2.5 px-3">Class &amp; Date</th>
+                                <th class="py-2.5 px-3">Valid Reason Entered</th>
+                                <th class="py-2.5 px-3">Proof</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for ab in approved_absences %}
+                            <tr>
+                                <td class="py-3 px-3 font-bold text-indigo-700">{{ ab.patient.student_id }}</td>
+                                <td class="py-3 px-3 font-semibold">{{ ab.patient.user.first_name|default:ab.patient.user.username }}</td>
+                                <td class="py-3 px-3">{{ ab.course_class.course_code }}<br><span class="text-slate-400">{{ ab.absence_date }}</span></td>
+                                <td class="py-3 px-3 text-emerald-700 font-medium">{{ ab.faculty_valid_reason }}</td>
+                                <td class="py-3 px-3">
+                                    {% if ab.appointment and ab.appointment.prescription %}
+                                    <a href="{% url 'prescription_proof' ab.appointment.prescription.id %}" class="text-sky-600 font-bold underline">View Rx</a>
+                                    {% else %}
+                                    <span class="text-slate-400">Appt Only</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="py-6 text-center text-slate-400">No excused absences recorded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Notifications Panel -->
+            <section id="notifications-section" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-slate-900">Notifications</h3>
+                    {% if unread_count > 0 %}
+                    <a href="{% url 'mark_all_read' %}" class="text-xs font-bold text-indigo-600 hover:underline">Mark All Read</a>
+                    {% endif %}
+                </div>
+                <div id="notifications-list" class="space-y-3 max-h-80 overflow-y-auto pr-1">
+                    {% for notif in notifications %}
+                    <div class="p-3 rounded-xl border {% if not notif.is_read %}bg-indigo-50 border-indigo-200{% else %}bg-slate-50 border-slate-100{% endif %}">
+                        <p class="text-xs text-slate-800">{{ notif.message }}</p>
+                        <div class="flex items-center justify-between mt-1.5">
+                            <span class="text-[10px] text-slate-400">{{ notif.created_at|timesince }} ago</span>
+                            {% if not notif.is_read %}
+                            <a href="{% url 'mark_notification_read' notif.id %}" class="text-[11px] font-bold text-indigo-600 hover:underline">Mark Read</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-400 text-center py-6">No notifications yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- 3. Registered Students List -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Students Directory</h3>
+                    <p class="text-xs text-slate-500">All registered students in the university portal</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">{{ students|length }} Students</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                            <th class="py-2.5 px-3">Student ID</th>
+                            <th class="py-2.5 px-3">Name</th>
+                            <th class="py-2.5 px-3">Department</th>
+                            <th class="py-2.5 px-3">Intake</th>
+                            <th class="py-2.5 px-3">Section</th>
+                            <th class="py-2.5 px-3 text-right">Requests</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for st in students %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="py-2.5 px-3 font-bold text-indigo-700">{{ st.student_id|default:"N/A" }}</td>
+                            <td class="py-2.5 px-3 font-semibold text-slate-900">{{ st.user.first_name|default:st.user.username }} {{ st.user.last_name }}</td>
+                            <td class="py-2.5 px-3 text-slate-600">{{ st.department|default:"CSE" }}</td>
+                            <td class="py-2.5 px-3 text-slate-600">{{ st.intake|default:"52" }}</td>
+                            <td class="py-2.5 px-3 text-slate-600">{{ st.section|default:"A" }}</td>
+                            <td class="py-2.5 px-3 text-right font-bold text-slate-700">{{ st.support_requests.count }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="py-6 text-center text-slate-400">No students registered yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let lastCheckTime = new Date().toISOString();
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification cursor-pointer hover:bg-indigo-50 transition';
+            toast.onclick = () => { window.location.reload(); };
+            toast.innerHTML = `<div class="text-lg">🔔</div><div class="text-xs"><strong class="block text-indigo-700 mb-0.5">New Alert (Click to view)</strong><span>${message}</span></div>`;
+            container.prepend(toast);
+            setTimeout(() => toast.remove(), 10000);
+
+            const list = document.getElementById('notifications-list');
+            if (list) {
+                const item = document.createElement('div');
+                item.className = 'p-3 rounded-xl border bg-indigo-50 border-indigo-200';
+                item.innerHTML = `<p class="text-xs text-slate-800">${message}</p><div class="flex items-center justify-between mt-1.5"><span class="text-[10px] text-slate-400">Just now</span><a href="{% url 'faculty_dashboard' %}" class="text-[11px] font-bold text-indigo-600 hover:underline">Refresh</a></div>`;
+                list.prepend(item);
+            }
+        }
+        function checkNewNotifications() {
+            fetch(`/api/notifications/?since=${encodeURIComponent(lastCheckTime)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.notifications && data.notifications.length > 0) {
+                        data.notifications.forEach(n => showToast(n.message));
+                        if (data.unread_count !== undefined) {
+                            const badge = document.getElementById('unread-count');
+                            if (badge) badge.textContent = data.unread_count;
+                        }
+                    }
+                    if (data.server_time) lastCheckTime = data.server_time;
+                })
+                .catch(() => {});
+        }
+        setInterval(checkNewNotifications, 4000);
+    </script>
+</body>
+</html>

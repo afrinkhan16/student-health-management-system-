@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Official Medical Prescription Proof - {{ rx.verification_code }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen py-8 px-4 text-slate-800">
+    <div class="max-w-3xl mx-auto space-y-4">
+        <div class="no-print flex items-center justify-between">
+            <a href="{% url 'dashboard' %}" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                &larr; Back to Panel
+            </a>
+            <button onclick="window.print()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow">
+                <i class="fas fa-print mr-2"></i> Print / Save Proof
+            </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-lg overflow-hidden">
+            <!-- Header Banner -->
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-600 text-white p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs uppercase tracking-widest text-emerald-100 font-semibold">University Health Center</p>
+                    <h1 class="text-2xl font-bold mt-1">Official Medical Prescription &amp; Proof</h1>
+                </div>
+                <div class="bg-white/15 backdrop-blur px-4 py-2 rounded-xl text-right">
+                    <p class="text-[11px] uppercase tracking-wider text-emerald-100">Verification Code</p>
+                    <p class="text-base font-bold tracking-wide">{{ rx.verification_code }}</p>
+                </div>
+            </div>
+
+            <div class="p-8 space-y-6">
+                <!-- Student & Doctor Metadata -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div>
+                        <p class="text-xs uppercase font-bold text-slate-400">Student Information</p>
+                        <p class="text-base font-bold text-slate-900 mt-1">
+                            {{ rx.appointment.patient.user.first_name|default:rx.appointment.patient.user.username }} {{ rx.appointment.patient.user.last_name }}
+                        </p>
+                        <p class="text-sm font-bold text-emerald-700 mt-0.5">Student ID: {{ rx.student_id_snapshot }}</p>
+                    </div>
+                    <div class="md:text-right">
+                        <p class="text-xs uppercase font-bold text-slate-400">Authorized Health Center Physician</p>
+                        <p class="text-base font-bold text-slate-900 mt-1">
+                            Dr. {{ rx.appointment.doctor.user.first_name }} {{ rx.appointment.doctor.user.last_name }}
+                        </p>
+                        <p class="text-xs text-slate-600">{{ rx.appointment.doctor.specialization }}</p>
+                        <p class="text-xs text-slate-500 mt-1">Consultation: {{ rx.appointment.date }} at {{ rx.appointment.time }}</p>
+                    </div>
+                </div>
+
+                <!-- Clinical Details -->
+                <div class="space-y-4">
+                    <div class="p-4 rounded-xl border border-slate-200">
+                        <h3 class="text-xs uppercase font-bold text-slate-500 mb-1">Diagnosis</h3>
+                        <p class="text-sm text-slate-900 whitespace-pre-line">{{ rx.diagnosis }}</p>
+                    </div>
+
+                    <div class="p-4 rounded-xl border border-slate-200">
+                        <h3 class="text-xs uppercase font-bold text-slate-500 mb-1">Prescribed Medicines (Rx)</h3>
+                        <p class="text-sm text-slate-900 whitespace-pre-line">{{ rx.medicine_list }}</p>
+                    </div>
+
+                    {% if rx.doctor_notes %}
+                    <div class="p-4 rounded-xl border border-slate-200 bg-amber-50/50">
+                        <h3 class="text-xs uppercase font-bold text-amber-800 mb-1">Doctor Notes &amp; Academic Leave Advice</h3>
+                        <p class="text-sm text-slate-800 whitespace-pre-line">{{ rx.doctor_notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if support_requests %}
+                <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50">
+                    <h3 class="text-xs uppercase font-bold text-emerald-800 mb-2">Linked Academic Support &amp; Attendance Records</h3>
+                    <ul class="space-y-1 text-xs text-slate-700">
+                        {% for sr in support_requests %}
+                        <li>
+                            <strong>{{ sr.course_class.course_code }} ({{ sr.course_class.course_name }})</strong> — Date: {{ sr.absence_date }} —
+                            <span class="font-bold text-emerald-700">{{ sr.get_faculty_status_display }}</span>
+                            {% if sr.faculty_valid_reason %}({{ sr.faculty_valid_reason }}){% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- Footer Stamp -->
+                <div class="pt-6 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                    <div>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                            <i class="fas fa-shield-alt mr-1.5"></i> Verified by University Health Center
+                        </span>
+                    </div>
+                    <p>Issued on {{ rx.created_at|date:"M d, Y H:i" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

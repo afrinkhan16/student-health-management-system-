@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Student Health</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .logo-font { font-family: 'Pacifico', cursive; }
+        .bg-ombre {
+            background: linear-gradient(-45deg, #0f172a, #1e3a8a, #0369a1, #0891b2);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased flex text-gray-800 min-h-screen">
+    <aside class="w-64 bg-ombre text-white flex flex-col fixed h-full z-20 shadow-2xl">
+        <div class="p-6 text-center border-b border-white/10">
+            <i class="fas fa-hospital-user text-4xl mb-3 drop-shadow-lg"></i>
+            <h3 class="text-xl font-bold logo-font">Student Health</h3>
+            <p class="text-xs text-white/70 uppercase tracking-widest mt-1">{% if user.role == 'admin' %}Admin{% else %}{{ user.role|title }}{% endif %} Panel</p>
+        </div>
+        <nav class="flex-1 py-6 px-3 space-y-2 overflow-y-auto">
+            <a href="{% url 'dashboard' %}" class="flex items-center px-4 py-3 bg-white/10 text-white rounded-xl font-medium">
+                <i class="fas fa-chart-pie w-6 text-white"></i><span class="ml-2">Dashboard</span>
+            </a>
+            <a href="{% url 'doctors_list' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all">
+                <i class="fas fa-user-md w-6 text-cyan-300"></i><span class="ml-2">Doctors Info</span>
+            </a>
+            <a href="{% url 'my_schedule' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all">
+                <i class="fas fa-calendar-alt w-6 text-blue-300"></i><span class="ml-2">Doctors Schedule</span>
+            </a>
+            <a href="{% url 'available_doctors' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all">
+                <i class="fas fa-check-circle w-6 text-emerald-300"></i><span class="ml-2">Available Doctors</span>
+            </a>
+            <div class="my-4 border-t border-white/10"></div>
+            <a href="{% url 'requested_appointments' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all">
+                <i class="fas fa-clipboard-list w-6 text-purple-300"></i><span class="ml-2">Requested Appointments</span>
+            </a>
+            <a href="{% url 'book_appointment' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all">
+                <i class="fas fa-pills w-6 text-pink-300"></i><span class="ml-2">Doctors Prescription</span>
+            </a>
+            <a href="{% url 'register_patient' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all">
+                <i class="fas fa-user-graduate w-6 text-amber-300"></i><span class="ml-2">Student Profile</span>
+            </a>
+        </nav>
+        <div class="p-4 border-t border-white/10">
+            <a href="{% url 'logout' %}" class="flex items-center justify-center px-4 py-3 bg-red-500/20 text-red-100 hover:bg-red-500 hover:text-white rounded-xl font-medium transition-all">
+                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="flex-1 ml-64 bg-[#f8fafc] min-h-screen">
+        <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-10 border-b border-gray-100 px-8 py-4 flex justify-between items-center">
+            <h2 class="text-xl font-bold bg-gradient-to-r from-blue-600 to-cyan-500 bg-clip-text text-transparent">Control Panel ✨</h2>
+            <div class="flex items-center space-x-4">
+                <div class="flex flex-col text-right">
+                    <span class="text-xs text-gray-400 font-medium uppercase tracking-wider">Welcome Back</span>
+                    <span class="text-sm font-bold text-gray-700">{{ user.first_name|default:user.username }} 👋</span>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 flex items-center justify-center text-white font-bold shadow-md">
+                    {{ user.first_name|first|default:user.username|first|upper }}
+                </div>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto space-y-8">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 p-4 rounded-xl shadow-sm flex items-center">
+                    <i class="fas fa-check-circle mr-3 text-lg"></i>
+                    <p class="font-medium">{{ message }}</p>
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="glass-card rounded-2xl p-6">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Doctors</p>
+                    <p class="text-3xl font-bold text-blue-600 mt-2">{{ total_doctors }}</p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Students / Patients</p>
+                    <p class="text-3xl font-bold text-emerald-600 mt-2">{{ total_patients }}</p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">My / Total Appointments</p>
+                    <p class="text-3xl font-bold text-purple-600 mt-2">{{ total_appointments }}</p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Pending Requests</p>
+                    <p class="text-3xl font-bold text-amber-500 mt-2">{{ pending_appointments }}</p>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Recent Appointments</h3>
+                    <a href="{% url 'book_appointment' %}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold">+ Book Appointment</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-200 text-xs uppercase text-gray-500">
+                                <th class="py-3 px-4">Patient</th>
+                                <th class="py-3 px-4">Doctor</th>
+                                <th class="py-3 px-4">Date &amp; Time</th>
+                                <th class="py-3 px-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            {% for appt in recent_appointments %}
+                            <tr>
+                                <td class="py-3 px-4 font-semibold">{{ appt.patient.user.first_name|default:appt.patient.user.username }}</td>
+                                <td class="py-3 px-4">Dr. {{ appt.doctor.user.first_name|default:appt.doctor.user.username }}</td>
+                                <td class="py-3 px-4 text-sm text-gray-600">{{ appt.date }} at {{ appt.time }}</td>
+                                <td class="py-3 px-4">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">{{ appt.status|title }}</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="py-8 text-center text-gray-400">No appointments yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Health Center — Login / Sign Up</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #cffafe 50%, #dbeafe 100%);
+            min-height: 100vh;
+        }
+        .card { background: #fff; border-radius: 20px; box-shadow: 0 20px 50px rgba(8,145,178,.15); }
+        .tab-btn { transition: all .2s; }
+        .tab-btn.active { background: #0891b2; color: #fff; }
+        .tab-btn:not(.active) { background: #f1f5f9; color: #475569; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="w-full max-w-md">
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-16 h-16 rounded-2xl bg-cyan-600 flex items-center justify-center shadow-lg mb-3">
+                <i class="fas fa-hospital text-white text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900">University Health Center</h1>
+            <p class="text-slate-500 text-sm mt-1">Doctor &amp; Medical Staff Portal</p>
+        </div>
+
+        <div class="card p-8">
+            <div class="flex rounded-xl overflow-hidden mb-6 border border-slate-200">
+                <button id="tab-login-btn" onclick="switchTab('login')" class="tab-btn active flex-1 py-2.5 text-sm font-semibold">
+                    <i class="fas fa-sign-in-alt mr-1.5"></i> Login
+                </button>
+                <button id="tab-signup-btn" onclick="switchTab('signup')" class="tab-btn flex-1 py-2.5 text-sm font-semibold">
+                    <i class="fas fa-user-md mr-1.5"></i> Doctor Sign Up
+                </button>
+            </div>
+
+            {% if error_login %}
+            <div class="bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
+                <i class="fas fa-exclamation-circle"></i> {{ error_login }}
+            </div>
+            {% endif %}
+            {% if error_signup %}
+            <div class="bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
+                <i class="fas fa-exclamation-circle"></i> {{ error_signup }}
+            </div>
+            {% endif %}
+
+            <form id="form-login" method="POST" class="space-y-4" {% if error_signup %}style="display:none"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="login">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                    <input type="text" name="username" required placeholder="e.g. dr_smith"
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                    <input type="password" name="password" required placeholder="Enter password"
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-sm transition shadow-md">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Login to Health Center
+                </button>
+            </form>
+
+            <form id="form-signup" method="POST" class="space-y-3" {% if not error_signup %}style="display:none"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="signup">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">First Name</label>
+                        <input type="text" name="first_name" placeholder="John" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Last Name</label>
+                        <input type="text" name="last_name" placeholder="Smith" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Specialization</label>
+                    <input type="text" name="specialization" placeholder="e.g. General Physician" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username <span class="text-rose-500">*</span></label>
+                    <input type="text" name="reg_username" required placeholder="e.g. dr_rahman" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password <span class="text-rose-500">*</span></label>
+                    <input type="password" name="reg_password" required placeholder="Create a password" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-sm transition shadow-md">
+                    <i class="fas fa-user-md mr-2"></i> Create Doctor Account
+                </button>
+            </form>
+        </div>
+
+        <div class="text-center mt-5">
+            <a href="{% url 'dashboard' %}" class="text-slate-500 hover:text-cyan-700 text-sm">
+                <i class="fas fa-arrow-left mr-1"></i> Back to All Panels
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            const lf = document.getElementById('form-login');
+            const sf = document.getElementById('form-signup');
+            const lb = document.getElementById('tab-login-btn');
+            const sb = document.getElementById('tab-signup-btn');
+            if (tab === 'login') {
+                lf.style.display = ''; sf.style.display = 'none';
+                lb.classList.add('active'); sb.classList.remove('active');
+            } else {
+                lf.style.display = 'none'; sf.style.display = '';
+                sb.classList.add('active'); lb.classList.remove('active');
+            }
+        }
+        {% if error_signup %}switchTab('signup');{% endif %}
+    </script>
+</body>
+</html>

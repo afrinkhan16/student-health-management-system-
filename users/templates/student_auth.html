@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal — Login / Sign Up</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #dcfce7 0%, #d1fae5 50%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        .dot-bg {
+            background-image: radial-gradient(circle, #a7f3d0 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        .card { background: #fff; border-radius: 20px; box-shadow: 0 20px 50px rgba(16,185,129,.15); }
+        .tab-btn { transition: all .2s; }
+        .tab-btn.active { background: #10b981; color: #fff; }
+        .tab-btn:not(.active) { background: #f1f5f9; color: #475569; }
+        input:focus { outline: none; ring: 2px solid #10b981; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+        .fade-in { animation: fadeIn .45s ease both; }
+    </style>
+</head>
+<body class="dot-bg flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-md fade-in">
+        <!-- Logo -->
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-500 flex items-center justify-center shadow-lg mb-3">
+                <i class="fas fa-graduation-cap text-white text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900">Student Portal</h1>
+            <p class="text-slate-500 text-sm mt-1">University Health &amp; Academic System</p>
+        </div>
+
+        <div class="card p-8">
+            <!-- Tabs -->
+            <div class="flex rounded-xl overflow-hidden mb-6 border border-slate-200">
+                <button id="tab-login-btn" onclick="switchTab('login')"
+                        class="tab-btn active flex-1 py-2.5 text-sm font-semibold">
+                    <i class="fas fa-sign-in-alt mr-1.5"></i> Login
+                </button>
+                <button id="tab-signup-btn" onclick="switchTab('signup')"
+                        class="tab-btn flex-1 py-2.5 text-sm font-semibold">
+                    <i class="fas fa-user-plus mr-1.5"></i> Sign Up
+                </button>
+            </div>
+
+            <!-- Error alerts -->
+            {% if error_login %}
+            <div id="err-login" class="bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
+                <i class="fas fa-exclamation-circle"></i> {{ error_login }}
+            </div>
+            {% endif %}
+            {% if error_signup %}
+            <div id="err-signup" class="bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
+                <i class="fas fa-exclamation-circle"></i> {{ error_signup }}
+            </div>
+            {% endif %}
+
+            <!-- ── LOGIN FORM ── -->
+            <form id="form-login" method="POST" class="space-y-4"
+                  {% if error_signup %}style="display:none"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="login">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3 text-slate-400 text-sm"></i>
+                        <input type="text" name="username" required placeholder="Enter your username"
+                               class="w-full pl-9 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3 text-slate-400 text-sm"></i>
+                        <input type="password" name="password" required placeholder="Enter your password"
+                               class="w-full pl-9 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 transition">
+                    </div>
+                </div>
+                <button type="submit"
+                        class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm transition shadow-md">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Login to Student Portal
+                </button>
+            </form>
+
+            <!-- ── SIGNUP FORM ── -->
+            <form id="form-signup" method="POST" class="space-y-3"
+                  {% if not error_signup %}style="display:none"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="signup">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">First Name</label>
+                        <input type="text" name="first_name" placeholder="Rafi"
+                               class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Last Name</label>
+                        <input type="text" name="last_name" placeholder="Ahmed"
+                               class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3 text-slate-400 text-sm"></i>
+                        <input type="text" name="reg_username" required placeholder="e.g. rafi_ahmed"
+                               class="w-full pl-9 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3 text-slate-400 text-sm"></i>
+                        <input type="password" name="reg_password" required placeholder="Create a password"
+                               class="w-full pl-9 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 transition">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Intake</label>
+                        <input type="text" name="intake" placeholder="e.g. 52"
+                               class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Section</label>
+                        <input type="text" name="section" placeholder="e.g. A"
+                               class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Department</label>
+                    <input type="text" name="department" placeholder="e.g. Computer Science & Engineering"
+                           class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-400 transition">
+                </div>
+                <button type="submit"
+                        class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm transition shadow-md mt-1">
+                    <i class="fas fa-user-plus mr-2"></i> Create Student Account
+                </button>
+            </form>
+        </div>
+
+        <!-- Back link -->
+        <div class="text-center mt-5">
+            <a href="{% url 'login' %}" class="text-slate-500 hover:text-emerald-700 text-sm">
+                <i class="fas fa-arrow-left mr-1"></i> Back to main login
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            const loginForm   = document.getElementById('form-login');
+            const signupForm  = document.getElementById('form-signup');
+            const loginBtn    = document.getElementById('tab-login-btn');
+            const signupBtn   = document.getElementById('tab-signup-btn');
+
+            if (tab === 'login') {
+                loginForm.style.display  = '';
+                signupForm.style.display = 'none';
+                loginBtn.classList.add('active');
+                signupBtn.classList.remove('active');
+            } else {
+                loginForm.style.display  = 'none';
+                signupForm.style.display = '';
+                signupBtn.classList.add('active');
+                loginBtn.classList.remove('active');
+            }
+        }
+        // If signup error, auto-show signup tab
+        {% if error_signup %}switchTab('signup');{% endif %}
+    </script>
+</body>
+</html>

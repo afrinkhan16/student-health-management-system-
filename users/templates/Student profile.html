@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Profile &amp; Registration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .logo-font { font-family: 'Pacifico', cursive; }
+        .bg-ombre {
+            background: linear-gradient(-45deg, #0f172a, #1e3a8a, #0369a1, #0891b2);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased flex text-gray-800 min-h-screen">
+    {% if user.is_authenticated %}
+    <aside class="w-64 bg-ombre text-white flex flex-col fixed h-full z-20 shadow-2xl">
+        <div class="p-6 text-center border-b border-white/10">
+            <i class="fas fa-hospital-user text-4xl mb-3 drop-shadow-lg"></i>
+            <h3 class="text-xl font-bold logo-font">Student Health</h3>
+            <p class="text-xs text-white/70 uppercase tracking-widest mt-1">{{ user.role|title }} Panel</p>
+        </div>
+        <nav class="flex-1 py-6 px-3 space-y-2 overflow-y-auto">
+            <a href="{% url 'dashboard' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium">
+                <i class="fas fa-chart-pie w-6 text-cyan-300"></i><span class="ml-2">Dashboard</span>
+            </a>
+            <a href="{% url 'doctors_list' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium">
+                <i class="fas fa-user-md w-6 text-blue-300"></i><span class="ml-2">Doctors Info</span>
+            </a>
+            <a href="{% url 'my_schedule' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium">
+                <i class="fas fa-calendar-alt w-6 text-blue-300"></i><span class="ml-2">Doctors Schedule</span>
+            </a>
+            <a href="{% url 'available_doctors' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium">
+                <i class="fas fa-check-circle w-6 text-emerald-300"></i><span class="ml-2">Available Doctors</span>
+            </a>
+            <a href="{% url 'requested_appointments' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium">
+                <i class="fas fa-clipboard-list w-6 text-purple-300"></i><span class="ml-2">Requested Appointments</span>
+            </a>
+            <a href="{% url 'book_appointment' %}" class="flex items-center px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 rounded-xl font-medium">
+                <i class="fas fa-pills w-6 text-pink-300"></i><span class="ml-2">Doctors Prescription</span>
+            </a>
+            <a href="{% url 'register_patient' %}" class="flex items-center px-4 py-3 bg-white/10 text-white rounded-xl font-medium">
+                <i class="fas fa-user-graduate w-6 text-white"></i><span class="ml-2">Student Profile</span>
+            </a>
+        </nav>
+        <div class="p-4 border-t border-white/10">
+            <a href="{% url 'logout' %}" class="flex items-center justify-center px-4 py-3 bg-red-500/20 text-red-100 hover:bg-red-500 hover:text-white rounded-xl font-medium">
+                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+            </a>
+        </div>
+    </aside>
+    {% endif %}
+
+    <main class="flex-1 {% if user.is_authenticated %}ml-64{% endif %} p-8">
+        <div class="max-w-4xl mx-auto space-y-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-800">{% if patient_profile %}My Student Profile{% else %}Student Registration{% endif %}</h2>
+                    <p class="text-gray-500 mt-1">Manage student health profile details.</p>
+                </div>
+                {% if not user.is_authenticated %}
+                <a href="{% url 'login' %}" class="text-blue-600 font-semibold hover:underline">&larr; Back to Login</a>
+                {% endif %}
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                <div class="bg-blue-50 border-l-4 border-blue-500 text-blue-700 p-4 rounded-xl">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="POST" action="{% url 'register_patient' %}" class="glass-card rounded-2xl p-8 space-y-4">
+                {% csrf_token %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Student ID</label>
+                        <input type="text" name="student_id" value="{% if patient_profile %}{{ patient_profile.student_id|default:'' }}{% endif %}" placeholder="Auto-generated if blank (e.g. STU-2026-0001)" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">First Name</label>
+                        <input type="text" name="first_name" value="{% if patient_profile %}{{ user.first_name }}{% endif %}" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Last Name</label>
+                        <input type="text" name="last_name" value="{% if patient_profile %}{{ user.last_name }}{% endif %}" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">
+                    </div>
+                    {% if not patient_profile %}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Username</label>
+                        <input type="text" name="username" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+                        <input type="password" name="password" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl" required>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Age</label>
+                        <input type="number" name="age" value="{{ patient_profile.age|default:'' }}" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Gender</label>
+                        <select name="gender" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">
+                            <option value="">-- Select --</option>
+                            <option value="male" {% if patient_profile.gender == 'male' %}selected{% endif %}>Male</option>
+                            <option value="female" {% if patient_profile.gender == 'female' %}selected{% endif %}>Female</option>
+                            <option value="other" {% if patient_profile.gender == 'other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Phone</label>
+                        <input type="text" name="phone" value="{{ patient_profile.phone|default:'' }}" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Address</label>
+                        <input type="text" name="address" value="{{ patient_profile.address|default:'' }}" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Medical History</label>
+                    <textarea name="medical_history" rows="3" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">{{ patient_profile.medical_history|default:'' }}</textarea>
+                </div>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl">
+                    {% if patient_profile %}Save Profile{% else %}Register Student{% endif %}
+                </button>
+            </form>
+
+            {% if students %}
+            <div class="glass-card rounded-2xl p-6">
+                <h3 class="text-xl font-bold mb-4">Registered Students</h3>
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-xs uppercase text-gray-500">
+                            <th class="py-2 px-3">Name</th>
+                            <th class="py-2 px-3">Username</th>
+                            <th class="py-2 px-3">Phone</th>
+                            <th class="py-2 px-3">Age / Gender</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for s in students %}
+                        <tr>
+                            <td class="py-2 px-3 font-medium">{{ s.user.first_name }} {{ s.user.last_name }}</td>
+                            <td class="py-2 px-3 text-gray-600">{{ s.user.username }}</td>
+                            <td class="py-2 px-3 text-gray-600">{{ s.phone|default:'N/A' }}</td>
+                            <td class="py-2 px-3 text-gray-600">{{ s.age|default:'-' }} / {{ s.gender|default:'-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

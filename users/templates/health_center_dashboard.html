@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Health Center Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .tab-btn { transition: all .2s; }
+        .tab-btn.active {
+            background: #0891b2;
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(8,145,178,.25);
+        }
+        .tab-btn:not(.active):hover { background:#e2e8f0; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+    </style>
+</head>
+<body class="antialiased text-slate-800 min-h-screen flex flex-col lg:flex-row">
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- ══════════ SIDEBAR ══════════ -->
+    <aside class="w-full lg:w-64 bg-slate-900 text-white flex flex-col justify-between p-5 lg:min-h-screen">
+        <div>
+            <!-- Brand -->
+            <div class="flex items-center space-x-3 pb-5 border-b border-slate-800">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg">
+                    <i class="fas fa-clinic-medical"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm leading-tight">University Health Center</h1>
+                    <p class="text-[11px] text-cyan-300 uppercase tracking-wider">Medical Panel</p>
+                </div>
+            </div>
+
+            <!-- Nav tabs (click to show section) -->
+            <nav class="mt-6 space-y-1.5 text-sm">
+                <button onclick="showTab('tab-requests')"
+                        id="nav-requests"
+                        class="tab-nav w-full flex items-center px-3 py-2.5 rounded-xl bg-cyan-600 text-white font-semibold text-left">
+                    <i class="fas fa-stethoscope w-5 text-cyan-200"></i><span class="ml-2.5">Medical Requests</span>
+                </button>
+                <button onclick="showTab('tab-doctors')"
+                        id="nav-doctors"
+                        class="tab-nav w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 text-left">
+                    <i class="fas fa-user-md w-5 text-slate-400"></i><span class="ml-2.5">Doctors Info</span>
+                </button>
+                <button onclick="showTab('tab-schedule')"
+                        id="nav-schedule"
+                        class="tab-nav w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 text-left">
+                    <i class="fas fa-calendar-check w-5 text-slate-400"></i><span class="ml-2.5">Schedule</span>
+                </button>
+                <button onclick="showTab('tab-prescriptions')"
+                        id="nav-prescriptions"
+                        class="tab-nav w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 text-left">
+                    <i class="fas fa-file-prescription w-5 text-slate-400"></i><span class="ml-2.5">Prescriptions</span>
+                </button>
+                <button onclick="showTab('tab-analytics')"
+                        id="nav-analytics"
+                        class="tab-nav w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 text-left">
+                    <i class="fas fa-chart-bar w-5 text-slate-400"></i><span class="ml-2.5">Medicines &amp; Graphs</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Bottom buttons -->
+        <div class="pt-5 border-t border-slate-800 space-y-2">
+            <a href="{% url 'dashboard' %}"
+               class="flex items-center justify-center px-4 py-2.5 rounded-xl bg-cyan-500/20 text-cyan-200 hover:bg-cyan-600 hover:text-white text-sm font-semibold transition">
+                <i class="fas fa-th-large mr-2"></i> All Panels
+            </a>
+            <a href="{% url 'logout' %}"
+               class="flex items-center justify-center px-4 py-2.5 rounded-xl bg-rose-500/20 text-rose-200 hover:bg-rose-600 hover:text-white text-sm font-semibold transition">
+                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- ══════════ MAIN CONTENT ══════════ -->
+    <main class="flex-1 p-5 md:p-8 space-y-6">
+
+        <!-- Header -->
+        <header class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">University Health Center</h2>
+                <p class="text-sm text-slate-500">Manage medical requests, doctor info, schedules and prescriptions.</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="text-right">
+                    <p class="text-xs text-slate-400 uppercase font-semibold">Logged in as</p>
+                    <p class="text-sm font-bold text-slate-800">{{ user.first_name|default:user.username }} {{ user.last_name }} ({{ user.role|title }})</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-cyan-600 text-white flex items-center justify-center font-bold text-base">
+                    {{ user.first_name|first|default:user.username|first|upper }}
+                </div>
+            </div>
+        </header>
+
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+            <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-xl text-sm shadow-sm flex items-center">
+                <i class="fas fa-check-circle mr-2.5 text-emerald-600"></i> {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Pending</p>
+                <p class="text-3xl font-bold text-amber-500 mt-1">{{ pending_count }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Approved</p>
+                <p class="text-3xl font-bold text-sky-600 mt-1">{{ accepted_count }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Prescriptions</p>
+                <p class="text-3xl font-bold text-emerald-600 mt-1">{{ prescriptions|length }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Completed</p>
+                <p class="text-3xl font-bold text-slate-700 mt-1">{{ completed_count }}</p>
+            </div>
+        </div>
+
+        <!-- ═══ TAB PANES ═══ -->
+
+        <!-- ① Medical Requests -->
+        <div id="tab-requests" class="tab-pane active space-y-4">
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900">Student Medical &amp; Appointment Requests</h3>
+                    <span class="text-xs text-slate-500">Approve &amp; issue prescription stamped with Student ID</span>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    {% for appt in appointments %}
+                    <div class="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800">
+                                    ID: {{ appt.patient.student_id|default:"N/A" }}
+                                </span>
+                                <span class="font-bold text-slate-900">{{ appt.patient.user.first_name|default:appt.patient.user.username }} {{ appt.patient.user.last_name }}</span>
+                                {% if appt.is_emergency %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">EMERGENCY 🚨</span>
+                                {% endif %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold
+                                    {% if appt.status == 'completed' %}bg-emerald-100 text-emerald-700
+                                    {% elif appt.status == 'accepted' %}bg-sky-100 text-sky-700
+                                    {% else %}bg-amber-100 text-amber-700{% endif %}">
+                                    {{ appt.status|title }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500">
+                                Doctor: <strong class="text-slate-700">Dr. {{ appt.doctor.user.first_name }} {{ appt.doctor.user.last_name }}</strong>
+                                &bull; Date: <strong>{{ appt.date }}</strong> at <strong>{{ appt.time }}</strong>
+                            </p>
+                            {% if appt.symptoms %}
+                            <p class="text-xs text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg inline-block">
+                                <strong>Symptoms:</strong> {{ appt.symptoms }}
+                            </p>
+                            {% endif %}
+                            {% for sr in appt.support_requests.all %}
+                            <p class="text-xs text-indigo-700">
+                                <i class="fas fa-book mr-1"></i> Academic Request: <strong>{{ sr.course_class.course_code }}</strong>
+                                ({{ sr.absence_date }}) — Faculty: {{ sr.get_faculty_status_display }}
+                            </p>
+                            {% endfor %}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% if appt.status == 'pending' %}
+                            <a href="{% url 'accept_appointment' appt.id %}?next=health_center"
+                               class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
+                                <i class="fas fa-check mr-1"></i> Approve Request
+                            </a>
+                            <a href="{% url 'reject_appointment' appt.id %}"
+                               class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">
+                                <i class="fas fa-times mr-1"></i> Reject
+                            </a>
+                            {% endif %}
+                            {% if appt.prescription %}
+                            <a href="{% url 'prescription_proof' appt.prescription.id %}"
+                               class="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-600 hover:text-white text-xs font-bold transition">
+                                <i class="fas fa-file-medical mr-1"></i> View Proof ({{ appt.prescription.verification_code }})
+                            </a>
+                            {% else %}
+                            <button type="button"
+                                    onclick="openRxModal('{{ appt.id }}','{{ appt.patient.student_id }}','{{ appt.patient.user.first_name|default:appt.patient.user.username|escapejs }}')"
+                                    class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                                <i class="fas fa-prescription-bottle-alt mr-1"></i> Issue Prescription
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="p-8 text-center text-slate-400 text-sm">No appointment requests yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- ② Doctors Info -->
+        <div id="tab-doctors" class="tab-pane space-y-4">
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100">
+                    <h3 class="text-lg font-bold text-slate-900">University Health Center Doctors 🩺</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">All medical professionals registered in the Health Center.</p>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    {% for doc in doctors %}
+                    <div class="p-5 flex items-center justify-between hover:bg-slate-50 transition">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 rounded-full bg-cyan-100 text-cyan-700 flex items-center justify-center text-xl font-bold">
+                                {{ doc.user.first_name|first|default:doc.user.username|first|upper }}
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-900 text-sm">Dr. {{ doc.user.first_name }} {{ doc.user.last_name }}</p>
+                                <p class="text-xs text-slate-500">ID: #{{ doc.id }} &bull; Username: {{ doc.user.username }}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-800">
+                                {{ doc.specialization|default:"General Physician" }}
+                            </span>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold
+                                {% if doc.is_available %}bg-emerald-100 text-emerald-700{% else %}bg-rose-100 text-rose-700{% endif %}">
+                                {% if doc.is_available %}Available{% else %}Unavailable{% endif %}
+                            </span>
+                            <a href="{% url 'toggle_doctor_availability' doc.id %}"
+                               class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+                                {% if doc.is_available %}Set Unavailable{% else %}Set Available{% endif %}
+                            </a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="p-8 text-center text-slate-400 text-sm">No doctors registered yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- ③ Schedule -->
+        <div id="tab-schedule" class="tab-pane space-y-4">
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100">
+                    <h3 class="text-lg font-bold text-slate-900">Appointment Schedule</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">All student appointments sorted by date &amp; time.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                                <th class="py-3 px-4">Student</th>
+                                <th class="py-3 px-4">Student ID</th>
+                                <th class="py-3 px-4">Doctor</th>
+                                <th class="py-3 px-4">Date</th>
+                                <th class="py-3 px-4">Time</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4">Type</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for appt in schedule_appts %}
+                            <tr class="hover:bg-slate-50/60 transition">
+                                <td class="py-3 px-4 font-semibold">
+                                    {{ appt.patient.user.first_name|default:appt.patient.user.username }} {{ appt.patient.user.last_name }}
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700">
+                                        {{ appt.patient.student_id|default:"—" }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-slate-600">Dr. {{ appt.doctor.user.first_name }} {{ appt.doctor.user.last_name }}</td>
+                                <td class="py-3 px-4 font-medium">{{ appt.date }}</td>
+                                <td class="py-3 px-4 text-slate-500">{{ appt.time }}</td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold
+                                        {% if appt.status == 'completed' %}bg-emerald-100 text-emerald-700
+                                        {% elif appt.status == 'accepted' %}bg-sky-100 text-sky-700
+                                        {% else %}bg-amber-100 text-amber-700{% endif %}">
+                                        {{ appt.status|title }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    {% if appt.is_emergency %}
+                                    <span class="text-rose-600 font-bold text-xs">🚨 Emergency</span>
+                                    {% else %}
+                                    <span class="text-slate-400 text-xs">Regular</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-slate-400">No appointments scheduled yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ④ Prescriptions -->
+        <div id="tab-prescriptions" class="tab-pane space-y-4">
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100">
+                    <h3 class="text-lg font-bold text-slate-900">Issued Prescriptions</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">Official prescriptions issued with verified Student ID proof.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                                <th class="py-3 px-4">Proof Code</th>
+                                <th class="py-3 px-4">Student ID</th>
+                                <th class="py-3 px-4">Student Name</th>
+                                <th class="py-3 px-4">Doctor</th>
+                                <th class="py-3 px-4">Diagnosis</th>
+                                <th class="py-3 px-4">Date</th>
+                                <th class="py-3 px-4 text-right">Certificate</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for rx in prescriptions %}
+                            <tr class="hover:bg-slate-50/60 transition">
+                                <td class="py-3 px-4 font-bold text-emerald-700">{{ rx.verification_code }}</td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700">{{ rx.student_id_snapshot }}</span>
+                                </td>
+                                <td class="py-3 px-4 font-semibold">
+                                    {{ rx.appointment.patient.user.first_name|default:rx.appointment.patient.user.username }}
+                                </td>
+                                <td class="py-3 px-4 text-slate-600">
+                                    Dr. {{ rx.appointment.doctor.user.first_name }} {{ rx.appointment.doctor.user.last_name }}
+                                </td>
+                                <td class="py-3 px-4 text-slate-600">{{ rx.diagnosis|truncatechars:50 }}</td>
+                                <td class="py-3 px-4 text-slate-500">{{ rx.created_at|date:"d M Y" }}</td>
+                                <td class="py-3 px-4 text-right">
+                                    <a href="{% url 'prescription_proof' rx.id %}"
+                                       class="text-cyan-700 font-bold hover:underline text-xs">
+                                        <i class="fas fa-external-link-alt mr-1"></i>Open
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-slate-400">No prescriptions issued yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ⑤ Medicines & Analytics Graphs -->
+        <div id="tab-analytics" class="tab-pane space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Most Prescribed Medicines</h3>
+                    <p class="text-xs text-slate-500 mb-4">Frequency of medicines issued in prescriptions</p>
+                    <canvas id="medChart" height="220"></canvas>
+                </section>
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Most Common Diseases / Diagnoses</h3>
+                    <p class="text-xs text-slate-500 mb-4">Distribution of student health conditions</p>
+                    <canvas id="diagChart" height="220"></canvas>
+                </section>
+            </div>
+
+            {% if low_stock_medicines %}
+            <div class="bg-rose-50 border-l-4 border-rose-500 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-rose-800">Low Stock Alert ({{ low_stock_medicines|length }} Medicine{{ low_stock_medicines|length|pluralize }})</p>
+                        <p class="text-xs text-rose-600">
+                            {% for lm in low_stock_medicines %}{{ lm.name }} ({{ lm.stock }} left){% if not forloop.last %}, {% endif %}{% endfor %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Medicine Stock Management</h3>
+                        <p class="text-xs text-slate-500">Stock automatically decreases when prescriptions are issued</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                                <th class="py-2.5 px-3">Medicine Name</th>
+                                <th class="py-2.5 px-3">Current Stock</th>
+                                <th class="py-2.5 px-3">Status</th>
+                                <th class="py-2.5 px-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for med in medicines %}
+                            <tr class="hover:bg-slate-50/70">
+                                <td class="py-2.5 px-3 font-semibold text-slate-800"><i class="fas fa-pills text-cyan-600 mr-2"></i>{{ med.name }}</td>
+                                <td class="py-2.5 px-3 font-bold {% if med.is_low_stock %}text-rose-600{% else %}text-slate-700{% endif %}">{{ med.stock }}</td>
+                                <td class="py-2.5 px-3">
+                                    {% if med.is_low_stock %}
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">⚠️ Low Stock</span>
+                                    {% else %}
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">In Stock</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2.5 px-3 text-right">
+                                    <a href="{% url 'restock_medicine' med.id %}" class="px-3 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-600 text-cyan-700 hover:text-white text-xs font-bold transition">
+                                        +20 Restock
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- ══════════ PRESCRIPTION MODAL ══════════ -->
+    <div id="rxModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Issue Official Prescription</h3>
+                    <p class="text-xs text-cyan-700 font-semibold">Student: <span id="rxStudentName"></span> &bull; ID: <span id="rxStudentId"></span></p>
+                </div>
+                <button type="button" onclick="closeRxModal()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+            </div>
+            <form id="rxForm" method="POST" action="" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Clinical Diagnosis</label>
+                    <textarea name="diagnosis" rows="2" required placeholder="e.g., Acute Viral Fever / Migraine..."
+                              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Quick Select Medicines</label>
+                    <div class="grid grid-cols-2 gap-1.5 max-h-28 overflow-y-auto p-2 border border-slate-200 rounded-lg bg-slate-50 mb-2">
+                        {% for med in medicine_catalog %}
+                        <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                            <input type="checkbox" class="med-check rounded text-cyan-600" value="{{ med }}" onchange="syncMedicines()">
+                            <span>{{ med }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Prescribed Medicine List</label>
+                    <textarea id="rxMedicineList" name="medicine_list" rows="3" required placeholder="Select above or type medicines..."
+                              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Doctor Notes &amp; Rest Recommendation</label>
+                    <textarea name="doctor_notes" rows="2" placeholder="e.g., Advised 2 days rest; valid medical grounds for class absence."
+                              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"></textarea>
+                </div>
+                <div class="flex justify-end space-x-3 pt-1">
+                    <button type="button" onclick="closeRxModal()"
+                            class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                    <button type="submit"
+                            class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                        <i class="fas fa-check-circle mr-1"></i> Approve &amp; Issue Prescription
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ── Tab switching ──
+        const TABS = ['tab-requests','tab-doctors','tab-schedule','tab-prescriptions','tab-analytics'];
+        const NAVS = ['nav-requests','nav-doctors','nav-schedule','nav-prescriptions','nav-analytics'];
+
+        function showTab(id) {
+            TABS.forEach(t => document.getElementById(t).classList.remove('active'));
+            NAVS.forEach(n => {
+                const el = document.getElementById(n);
+                el.classList.remove('bg-cyan-600','text-white','font-semibold');
+                el.classList.add('text-slate-300');
+            });
+            document.getElementById(id).classList.add('active');
+            const navId = 'nav-' + id.replace('tab-','');
+            const nav = document.getElementById(navId);
+            nav.classList.add('bg-cyan-600','text-white','font-semibold');
+            nav.classList.remove('text-slate-300');
+        }
+
+        // ── Prescription Modal ──
+        function openRxModal(apptId, studentId, studentName) {
+            document.getElementById('rxForm').action = `/health-center/issue-prescription/${apptId}/`;
+            document.getElementById('rxStudentId').textContent = studentId || 'N/A';
+            document.getElementById('rxStudentName').textContent = studentName;
+            const m = document.getElementById('rxModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeRxModal() {
+            const m = document.getElementById('rxModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function syncMedicines() {
+            const selected = Array.from(document.querySelectorAll('.med-check:checked')).map(cb => cb.value);
+            document.getElementById('rxMedicineList').value = selected.join(', ');
+        }
+
+        // ── Analytics Charts ──
+        const medLabels = {{ med_labels_json|safe }};
+        const medCounts = {{ med_counts_json|safe }};
+        const diagLabels = {{ diag_labels_json|safe }};
+        const diagCounts = {{ diag_counts_json|safe }};
+
+        if (document.getElementById('medChart')) {
+            new Chart(document.getElementById('medChart'), {
+                type: 'bar',
+                data: {
+                    labels: medLabels.length ? medLabels : ['No Data Yet'],
+                    datasets: [{
+                        label: 'Prescriptions',
+                        data: medCounts.length ? medCounts : [0],
+                        backgroundColor: '#0891b2',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            });
+        }
+        if (document.getElementById('diagChart')) {
+            new Chart(document.getElementById('diagChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: diagLabels.length ? diagLabels : ['No Data Yet'],
+                    datasets: [{
+                        data: diagCounts.length ? diagCounts : [1],
+                        backgroundColor: ['#0891b2','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#3b82f6','#64748b']
+                    }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        // ── Real-time Notification Popups ──
+        let lastHcCheck = new Date().toISOString();
+        function showHcToast(msg) {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
+            const t = document.createElement('div');
+            t.className = 'bg-white border-l-4 border-cyan-600 rounded-xl p-4 shadow-xl cursor-pointer hover:bg-cyan-50 transition text-xs';
+            t.onclick = () => window.location.reload();
+            t.innerHTML = `<strong class="block text-cyan-700 mb-0.5">🔔 New Medical Request (Click to refresh)</strong><span>${msg}</span>`;
+            c.prepend(t);
+            setTimeout(() => t.remove(), 10000);
+        }
+        setInterval(() => {
+            fetch(`/api/notifications/?since=${encodeURIComponent(lastHcCheck)}`)
+                .then(r => r.json())
+                .then(d => {
+                    if (d.notifications && d.notifications.length) {
+                        d.notifications.forEach(n => showHcToast(n.message));
+                    }
+                    if (d.server_time) lastHcCheck = d.server_time;
+                }).catch(() => {});
+        }, 4000);
+    </script>
+</body>
+</html>
